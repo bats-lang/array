@@ -14,8 +14,8 @@ fn class_of {n:pos} (n: int n): int =
 (* The same for arena_class_of_large (array#117): the old answers up to 16 MiB, then the 64 MiB and 256 MiB classes *)
 fn large_of {n:pos} (n: int n): int =
   case+ $A.arena_class_of_large(n) of
-  | ~$A.arena_fits(_ | max) => max
-  | ~$A.arena_too_large() => 0
+  | ~$A.arena_fits_large(_ | max) => max
+  | ~$A.arena_too_large_large() => 0
 
 implement main0 () = let
   val () = (case+ $A.arena_create_class<byte>($A.Arena4MiB() | 4194304) of
@@ -50,7 +50,7 @@ implement main0 () = let
       in $A.arena_destroy<int>(ar) end
     | ~$A.arena_none() => println! ("FAIL: no arena"))
   (* the 64 MiB and 256 MiB classes: a piece of the whole arena, its first and last bytes kept (array#117) *)
-  val () = (case+ $A.arena_create_class<byte>($A.Arena64MiB() | 67108864) of
+  val () = (case+ $A.arena_create_class_large<byte>($A.ArenaLarge64MiB() | 67108864) of
     | ~$A.arena_some(ar) => let
         val p = $A.arena_alloc<byte>(ar, 67108864)
         val z = byte2int0($A.get<byte>(p, 33554432))
@@ -60,7 +60,7 @@ implement main0 () = let
         val () = $A.arena_return<byte>(ar, p)
       in $A.arena_destroy<byte>(ar) end
     | ~$A.arena_none() => println! ("FAIL: no arena"))
-  val () = (case+ $A.arena_create_class<byte>($A.Arena256MiB() | 268435456) of
+  val () = (case+ $A.arena_create_class_large<byte>($A.ArenaLarge256MiB() | 268435456) of
     | ~$A.arena_some(ar) => let
         val p = $A.arena_alloc<byte>(ar, 268435456)
         val z = byte2int0($A.get<byte>(p, 134217728))

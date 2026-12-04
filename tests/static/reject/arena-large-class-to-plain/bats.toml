@@ -1,0 +1,6 @@
+[package]
+name = "arena-large-class-to-plain"
+kind = "bin"
+
+[dependencies]
+"array" = ""
