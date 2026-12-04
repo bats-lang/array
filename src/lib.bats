@@ -322,7 +322,7 @@ drop_borrow_at
    more than a quarter of its arena. For byte arenas that is 64 KiB to
    256 MiB; quire's page arena is PAGE_BYTES, 4 MiB (src/pages.bats), its
    sync file is SYNC_MAX_BYTES, 16 MiB (src/sync.bats), and its pieces (a
-   fetched book, an entry, a backup) go up to 256 MiB (quire#1277, array#117). For another element type the class bounds the count
+   fetched book, an entry, a backup) go up to 256 MiB, BACKUP_MAX_BYTES and the data_size bound of src/book.bats (quire#1277, array#117; arena_class_of_large). For another element type the class bounds the count
    only, and the byte size is the class times the element size, so the
    byte figures do not hold there. *)
 #pub dataprop ARENA_CLASS(int) =
@@ -334,8 +334,11 @@ drop_borrow_at
   | Arena64MiB(67108864)
   | Arena256MiB(268435456)
 
-(* The largest class *)
-#pub stadef ARENA_MOST = 268435456
+(* The largest class arena_class_of answers (array#117 keeps it, the old form) *)
+#pub stadef ARENA_MOST = 16777216
+
+(* The largest class of all, which arena_class_of_large answers *)
+#pub stadef ARENA_MOST_LARGE = 268435456
 
 (* The smallest class that holds n elements, or none: n is over
    ARENA_MOST *)
@@ -344,6 +347,9 @@ drop_borrow_at
   | arena_too_large(n) of ()
 
 #pub fn arena_class_of {n:pos} (n: int n): arena_fit(n)
+
+(* arena_class_of up to ARENA_MOST_LARGE: the 64 MiB and 256 MiB classes too (array#117) *)
+#pub fn arena_class_of_large {n:pos} (n: int n): arena_fit(n)
 
 (* A region of max elements, max one of the classes (arena class) *)
 #pub fun{a:t@ype}
@@ -769,7 +775,7 @@ _arr_copy_at(void *dst, int off, void *src, int len) {
    are handed out. Pieces are taken in order and never reused. int
    arithmetic (the wasm runtime has no size_t): max <= 2^28 (what the
    deprecated arena_create passes; arena_create_class passes at most
-   ARENA_MOST = 2^28) and sz <= 4 (byte, char, bool, int, uint, Int) keep
+   ARENA_MOST_LARGE = 2^28) and sz <= 4 (byte, char, bool, int, uint, Int) keep
    max * sz and used * sz within int (2^28 * 4 = 2^30). Nothing here relies on
    the class bound. */
 typedef struct { char *base; int used; int sz; } _arr_arena_t;
@@ -1115,9 +1121,9 @@ extern fun _arena_destroy_impl
   (arena: ptr): void = "mac#_arr_arena_destroy"
 end
 
-(* Every class is positive and at most ARENA_MOST; private, used only by
+(* Every class is positive and at most ARENA_MOST_LARGE; private, used only by
    arena_create_class below (proof, no run-time content). *)
-prfn _arena_class_bounds {max:int} (class: ARENA_CLASS(max)): [0 < max; max <= ARENA_MOST] void =
+prfn _arena_class_bounds {max:int} (class: ARENA_CLASS(max)): [0 < max; max <= ARENA_MOST_LARGE] void =
   case+ class of
   | Arena64KiB() => ()
   | Arena256KiB() => ()
@@ -1133,6 +1139,10 @@ implement arena_class_of (n) =
   else if n <= 1048576 then arena_fits(Arena1MiB() | 1048576)
   else if n <= 4194304 then arena_fits(Arena4MiB() | 4194304)
   else if n <= 16777216 then arena_fits(Arena16MiB() | 16777216)
+  else arena_too_large()
+
+implement arena_class_of_large (n) =
+  if n <= 16777216 then arena_class_of(n)
   else if n <= 67108864 then arena_fits(Arena64MiB() | 67108864)
   else if n <= 268435456 then arena_fits(Arena256MiB() | 268435456)
   else arena_too_large()

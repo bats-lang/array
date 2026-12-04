@@ -121,7 +121,7 @@ there; nothing in this package depends on it.
 each indexed by a literal, so a size computed at run time, or a constant
 that is not a class, does not type-check. `arena_class_of(n)` gives the
 smallest class that holds `n` elements, or `arena_too_large` over
-`ARENA_MOST` (268435456 elements). The two largest classes are the 256 MiB bound of quire's pieces (array#117, quire#1277: a fetched book, a zip entry or a backup, each addressed by offset in one piece); a freed region of one is reused whole by the same one-free-list-per-class rule.
+`ARENA_MOST` (16777216 elements); `arena_class_of_large` is beside it (array#117, additive: dependents call `arena_class_of` and its answers do not change, `tests/dynamic/arena` calls both) and answers up to `ARENA_MOST_LARGE` (268435456 elements, the 64 MiB and 256 MiB classes: the 256 MiB bound of quire's pieces, its `BACKUP_MAX_BYTES` and the `data_size` bound of `src/book.bats`, quire#1277, each addressed by offset in one piece); a freed region of one is reused whole by the same one-free-list-per-class rule.
 
 The byte figures are quire's, in its source: a page's arena is
 `PAGE_BYTES`, 4 MiB (`src/pages.bats`); a clip table is `CLIP_MAX` (32768)

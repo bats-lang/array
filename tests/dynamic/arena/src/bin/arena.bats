@@ -11,6 +11,12 @@ fn class_of {n:pos} (n: int n): int =
   | ~$A.arena_fits(_ | max) => max
   | ~$A.arena_too_large() => 0
 
+(* The same for arena_class_of_large (array#117): the old answers up to 16 MiB, then the 64 MiB and 256 MiB classes *)
+fn large_of {n:pos} (n: int n): int =
+  case+ $A.arena_class_of_large(n) of
+  | ~$A.arena_fits(_ | max) => max
+  | ~$A.arena_too_large() => 0
+
 implement main0 () = let
   val () = (case+ $A.arena_create_class<byte>($A.Arena4MiB() | 4194304) of
     | ~$A.arena_some(ar) => let
@@ -66,6 +72,7 @@ implement main0 () = let
     | ~$A.arena_none() => println! ("FAIL: no arena"))
   val () = println! ("classes ", class_of(1), " ", class_of(65536), " ", class_of(65537), " ",
     class_of(262145), " ", class_of(1048577), " ", class_of(4194304), " ", class_of(4194305), " ",
-    class_of(16777216), " ", class_of(16777217), " ", class_of(67108864), " ", class_of(67108865), " ",
-    class_of(268435456), " ", class_of(268435457))
+    class_of(16777216), " ", class_of(16777217), " ", class_of(67108864))
+  val () = println! ("large ", large_of(1), " ", large_of(65537), " ", large_of(16777216), " ", large_of(16777217), " ",
+    large_of(67108864), " ", large_of(67108865), " ", large_of(268435456), " ", large_of(268435457))
 in () end
