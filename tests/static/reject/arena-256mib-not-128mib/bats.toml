@@ -1,0 +1,6 @@
+[package]
+name = "arena-256mib-not-128mib"
+kind = "bin"
+
+[dependencies]
+"array" = ""
