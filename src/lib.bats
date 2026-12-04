@@ -312,17 +312,17 @@ drop_borrow_at
 
 (* The sizes an arena made by arena_create_class may have (the deprecated
    arena_create takes any size and has none of this), counted in elements of
-   its type (not bytes): five constants fixed at compile time, so a freed
+   its type (not bytes): seven constants fixed at compile time, so a freed
    region is the size of the next one asked for, where regions of any size
    would pile up unused (the allocator's free list, bats-lang/bats#241, does
    not use these classes yet). Each constructor is indexed by a literal:
    a size computed at run time, or a constant that is not one of these,
    has no proof, and arena_create_class does not take it. Powers of 4, from
-   65536 to 16777216 elements: a piece above the smallest class fills
+   65536 to 268435456 elements: a piece above the smallest class fills
    more than a quarter of its arena. For byte arenas that is 64 KiB to
-   16 MiB; quire's page arena is PAGE_BYTES, 4 MiB (src/pages.bats), and
-   its sync file, the largest it holds whole, is SYNC_MAX_BYTES, 16 MiB
-   (src/sync.bats). For another element type the class bounds the count
+   256 MiB; quire's page arena is PAGE_BYTES, 4 MiB (src/pages.bats), its
+   sync file is SYNC_MAX_BYTES, 16 MiB (src/sync.bats), and its pieces (a
+   fetched book, an entry, a backup) go up to 256 MiB (quire#1277, array#117). For another element type the class bounds the count
    only, and the byte size is the class times the element size, so the
    byte figures do not hold there. *)
 #pub dataprop ARENA_CLASS(int) =
@@ -331,9 +331,11 @@ drop_borrow_at
   | Arena1MiB(1048576)
   | Arena4MiB(4194304)
   | Arena16MiB(16777216)
+  | Arena64MiB(67108864)
+  | Arena256MiB(268435456)
 
 (* The largest class *)
-#pub stadef ARENA_MOST = 16777216
+#pub stadef ARENA_MOST = 268435456
 
 (* The smallest class that holds n elements, or none: n is over
    ARENA_MOST *)
@@ -767,7 +769,7 @@ _arr_copy_at(void *dst, int off, void *src, int len) {
    are handed out. Pieces are taken in order and never reused. int
    arithmetic (the wasm runtime has no size_t): max <= 2^28 (what the
    deprecated arena_create passes; arena_create_class passes at most
-   ARENA_MOST = 2^24) and sz <= 4 (byte, char, bool, int, uint, Int) keep
+   ARENA_MOST = 2^28) and sz <= 4 (byte, char, bool, int, uint, Int) keep
    max * sz and used * sz within int (2^28 * 4 = 2^30). Nothing here relies on
    the class bound. */
 typedef struct { char *base; int used; int sz; } _arr_arena_t;
@@ -1122,6 +1124,8 @@ prfn _arena_class_bounds {max:int} (class: ARENA_CLASS(max)): [0 < max; max <= A
   | Arena1MiB() => ()
   | Arena4MiB() => ()
   | Arena16MiB() => ()
+  | Arena64MiB() => ()
+  | Arena256MiB() => ()
 
 implement arena_class_of (n) =
   if n <= 65536 then arena_fits(Arena64KiB() | 65536)
@@ -1129,6 +1133,8 @@ implement arena_class_of (n) =
   else if n <= 1048576 then arena_fits(Arena1MiB() | 1048576)
   else if n <= 4194304 then arena_fits(Arena4MiB() | 4194304)
   else if n <= 16777216 then arena_fits(Arena16MiB() | 16777216)
+  else if n <= 67108864 then arena_fits(Arena64MiB() | 67108864)
+  else if n <= 268435456 then arena_fits(Arena256MiB() | 268435456)
   else arena_too_large()
 
 fn{a:t@ype} _arena_create_zeroed {max:pos} (max: int max): arena_made(a, max) = let

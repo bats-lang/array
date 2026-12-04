@@ -14,4 +14,8 @@ fn hold {n:pos} (n: int n): void =
      | ~$A.arena_none() => ())
   | ~$A.arena_too_large() => ()
 
-implement main0 () = hold(300000)
+(* a piece of 40 MB takes the 64 MiB class and one of 200 MB the 256 MiB class (array#117) *)
+implement main0 () = let
+  val () = hold(300000)
+  val () = hold(40000000)
+in hold(200000000) end

@@ -98,12 +98,12 @@ removed with it (array#67).
 
 ## An arena's size is a class
 
-An arena made by `arena_create_class` is one of five sizes fixed at
+An arena made by `arena_create_class` is one of seven sizes fixed at
 compile time (`ARENA_CLASS`); the deprecated `arena_create` (removed by
 array#67) makes any size up to 268435456 and gives the allocator none of
 what follows. The class sizes are counted in elements of its type, not bytes: 65536, 262144, 1048576,
-4194304 and 16777216 elements, powers of 4. For a byte arena those are
-64 KiB, 256 KiB, 1 MiB, 4 MiB and 16 MiB. For an arena of any other
+4194304, 16777216, 67108864 and 268435456 elements, powers of 4. For a byte arena those are
+64 KiB, 256 KiB, 1 MiB, 4 MiB, 16 MiB, 64 MiB and 256 MiB. For an arena of any other
 element type the class is an element count and the byte size is that
 count times the element's size (16777216 `int` elements are 64 MiB), so
 the byte figures hold for byte arenas only. Every arena quire has is a
@@ -121,7 +121,7 @@ there; nothing in this package depends on it.
 each indexed by a literal, so a size computed at run time, or a constant
 that is not a class, does not type-check. `arena_class_of(n)` gives the
 smallest class that holds `n` elements, or `arena_too_large` over
-`ARENA_MOST` (16777216 elements).
+`ARENA_MOST` (268435456 elements). The two largest classes are the 256 MiB bound of quire's pieces (array#117, quire#1277: a fetched book, a zip entry or a backup, each addressed by offset in one piece); a freed region of one is reused whole by the same one-free-list-per-class rule.
 
 The byte figures are quire's, in its source: a page's arena is
 `PAGE_BYTES`, 4 MiB (`src/pages.bats`); a clip table is `CLIP_MAX` (32768)
@@ -129,7 +129,7 @@ times 32 bytes, 1 MiB (`src/overlay.bats`); the largest file a reader
 holds whole is its sync file, `SYNC_MAX_BYTES`, 16 MiB (`src/sync.bats`).
 The sizes of the EPUB parts they hold are measured on a seeded sample in
 bats-lang/array#29. Do not add a class for a size one caller computes;
-take the smallest class that holds it.
+take the smallest class that holds it (the 64 MiB and 256 MiB classes are for the several callers of quire's pieces, not one).
 
 The first arena (removed in #21 and restored here) had none of these:
 `arena_alloc` never compared its offset to the size, its arrays could be
