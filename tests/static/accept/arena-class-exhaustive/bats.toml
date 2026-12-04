@@ -1,0 +1,6 @@
+[package]
+name = "arena-class-exhaustive"
+kind = "bin"
+
+[dependencies]
+"array" = ""

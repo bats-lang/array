@@ -1,0 +1,6 @@
+function main0
+line 6
+the dynamic expression cannot be assigned the type [S2Eapp(S2Ecst(ARENA_CLASS); S2EVar(5720))].
+mismatch of static terms (tyleq):
+The actual term is: S2Eapp(S2Ecst(ARENA_CLASS_LARGE); S2Eintinf(268435456))
+The needed term is: S2Eapp(S2Ecst(ARENA_CLASS); S2EVar(5720))

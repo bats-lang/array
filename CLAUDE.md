@@ -98,12 +98,12 @@ removed with it (array#67).
 
 ## An arena's size is a class
 
-An arena made by `arena_create_class` is one of seven sizes fixed at
+An arena made by `arena_create_class` is one of five sizes fixed at
 compile time (`ARENA_CLASS`); the deprecated `arena_create` (removed by
 array#67) makes any size up to 268435456 and gives the allocator none of
 what follows. The class sizes are counted in elements of its type, not bytes: 65536, 262144, 1048576,
-4194304, 16777216, 67108864 and 268435456 elements, powers of 4. For a byte arena those are
-64 KiB, 256 KiB, 1 MiB, 4 MiB, 16 MiB, 64 MiB and 256 MiB. For an arena of any other
+4194304 and 16777216 elements, powers of 4. For a byte arena those are
+64 KiB, 256 KiB, 1 MiB, 4 MiB and 16 MiB. For an arena of any other
 element type the class is an element count and the byte size is that
 count times the element's size (16777216 `int` elements are 64 MiB), so
 the byte figures hold for byte arenas only. Every arena quire has is a
@@ -121,7 +121,7 @@ there; nothing in this package depends on it.
 each indexed by a literal, so a size computed at run time, or a constant
 that is not a class, does not type-check. `arena_class_of(n)` gives the
 smallest class that holds `n` elements, or `arena_too_large` over
-`ARENA_MOST` (16777216 elements); `arena_class_of_large` is beside it (array#117, additive: dependents call `arena_class_of` and its answers do not change, `tests/dynamic/arena` calls both) and answers up to `ARENA_MOST_LARGE` (268435456 elements, the 64 MiB and 256 MiB classes: the 256 MiB bound of quire's pieces, its `BACKUP_MAX_BYTES` and the `data_size` bound of `src/book.bats`, quire#1277, each addressed by offset in one piece); a freed region of one is reused whole by the same one-free-list-per-class rule.
+`ARENA_MOST` (16777216 elements). The five constructors of `ARENA_CLASS` are the published ones and stay five (keyword: arena-large, array#117): zip's `class_most` matches them exhaustively and proves `max <= 16777216`, so a sixth fails zip's `bats check` and the repository's `verify` (found by `verify` on the publish of the first array#117 change, which had added `Arena64MiB` and `Arena256MiB` to it; `tests/static/accept/arena-class-exhaustive` is that match, copied from zip). The 64 MiB and 256 MiB classes are `ARENA_CLASS_LARGE` (the five, `ArenaLarge64KiB` to `ArenaLarge16MiB`, and `ArenaLarge64MiB` and `ArenaLarge256MiB`), taken by `arena_create_class_large` and answered by `arena_class_of_large` (`arena_fit_large`: `arena_fits_large`, `arena_too_large_large` over `ARENA_MOST_LARGE`, 268435456 elements); dependents of `arena_class_of` are unchanged, and `tests/dynamic/arena` calls both. The 256 MiB is the bound of quire's pieces: `BACKUP_MAX_BYTES` and the `data_size` bound of `src/book.bats` (quire#1277), each addressed by offset in one piece; a freed region of one is reused whole by the same one-free-list-per-class rule.
 
 The byte figures are quire's, in its source: a page's arena is
 `PAGE_BYTES`, 4 MiB (`src/pages.bats`); a clip table is `CLIP_MAX` (32768)
